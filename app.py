@@ -1,7 +1,18 @@
 import streamlit as st
 import requests
 
-DB_OVERVIEW_URL = "http://127.0.0.1:8000/db-overview"
+import os
+
+BACKEND_URL = st.secrets.get(
+    "BACKEND_URL",
+    os.getenv("BACKEND_URL", "http://127.0.0.1:8000")
+)
+
+WEB_SEARCH_URL = f"{BACKEND_URL}/web-search"
+DB_SEARCH_URL = f"{BACKEND_URL}/db-search"
+DB_OVERVIEW_URL = f"{BACKEND_URL}/db-overview"
+
+
 
 # Page Configuration
 st.set_page_config(
@@ -62,7 +73,7 @@ if menu == "Dashboard":
                 with st.spinner("Searching the web..."):
                     try:
                         response = requests.post(
-                            "http://127.0.0.1:8000/web-search",
+                            WEB_SEARCH_URL,
                             json={"query": query}
                         )
                         if response.status_code == 200:
@@ -136,7 +147,7 @@ if menu == "Dashboard":
                 with st.spinner("Searching database..."):
                     try:
                         response = requests.post(
-                            "http://127.0.0.1:8000/db-search",
+                            DB_SEARCH_URL,
                             json={"query": query}
                         )
                         if response.status_code == 200:
