@@ -1,6 +1,8 @@
 import streamlit as st
 import requests
 
+DB_OVERVIEW_URL = "http://127.0.0.1:8000/db-overview"
+
 # Page Configuration
 st.set_page_config(
     page_title="AI Search Dashboard",
@@ -37,6 +39,18 @@ if menu == "Dashboard":
         if st.button("DB Calling", use_container_width=True):
             st.session_state.show_db = True
 
+    def get_db_overview():
+
+        try:
+            response = requests.get(DB_OVERVIEW_URL)
+            response.raise_for_status()
+
+            return response.json()
+
+        except requests.exceptions.RequestException as e:
+            st.error(f"Unable to fetch database overview: {e}")
+            return None
+        
     # Web Search Dialog
     @st.dialog("Web Search")
     def web_search_dialog():
@@ -71,11 +85,51 @@ if menu == "Dashboard":
                 st.warning("Please enter a search query.")
 
 
+
     # DB Calling Dialog
-    @st.dialog("DB Calling")
+    @st.dialog("DB Calling", width="large")
     def db_calling_dialog():
+
+        # DATABASE OVERVIEW
+        st.subheader("🗄️ Database Overview")
+        overview = get_db_overview()
+        if overview:
+            st.write("### Available Tables")
+            tables = overview["tables"]
+            for i in range(0, len(tables), 3):
+                cols = st.columns(3)
+                for j, table in enumerate(tables[i:i+3]):
+                    with cols[j]:
+                        columns_info = "\n".join(
+                            [
+                                column["name"]
+                                for column in table["columns"]
+                            ]
+                        )
+                        st.markdown(
+                            f"""
+                            <div title="{columns_info}"
+                                style="
+                                    border: 1px solid #80808055;
+                                    padding: 16px;
+                                    border-radius: 10px;
+                                    margin-bottom: 10px;
+                                    cursor: pointer;
+                                    font-weight: 600;
+                                ">
+                                📋 {table['name']}
+                            </div>
+                            """,
+                            unsafe_allow_html=True
+                        )
+        else:
+            st.info("No tables available.")
+
+        # DATABASE SEARCH
+        st.subheader("Ask Your Database")
         query = st.text_input(
-            "Enter your database query"
+            "Enter your database query",
+            placeholder="Example: Which student has the highest CGPA?"
         )
         if st.button("Search"):
             if query:
@@ -107,7 +161,6 @@ if menu == "Dashboard":
                         st.error("Backend connection failed.")
             else:
                 st.warning("Please enter a database query.")
-
 
     # Open Dialogs
     if st.session_state.get("show_web", False):
